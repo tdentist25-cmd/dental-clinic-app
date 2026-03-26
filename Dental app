@@ -1,0 +1,448 @@
+import { useState, useEffect, useCallback } from "react";
+
+// \u2500\u2500 ICONS \u2500\u2500
+const Icon = ({ name, size = 18 }) => {
+  const icons = {
+    tooth: "\ud83e\uddb7", user: "\ud83d\udc64", calendar: "\ud83d\udcc5", message: "\ud83d\udcac", search: "\ud83d\udd0d",
+    plus: "\u2795", edit: "\u270f\ufe0f", trash: "\ud83d\uddd1\ufe0f", phone: "\ud83d\udcde", whatsapp: "\ud83d\udc9a",
+    check: "\u2705", close: "\u274c", back: "\u2190", clinic: "\ud83c\udfe5", save: "\ud83d\udcbe",
+    filter: "\u2699\ufe0f", male: "\ud83d\udc68", female: "\ud83d\udc69", alert: "\ud83d\udd14", send: "\ud83d\udce4",
+    eye: "\ud83d\udc41\ufe0f", history: "\ud83d\udccb", dashboard: "\ud83d\udcca", logout: "\ud83d\udeaa"
+  };
+  return <span style={{ fontSize: size }}>{icons[name] || "\u2022"}</span>;
+};
+
+// \u2500\u2500 COLORS \u2500\u2500
+const C = {
+  navy: "#0b2545", navyMid: "#134074", teal: "#13b8a0", tealLight: "#1de9cc",
+  tealPale: "#e0faf6", white: "#ffffff", offWhite: "#f4fbfa",
+  text: "#1a2e44", muted: "#6b7e93", border: "rgba(19,176,160,0.2)",
+  red: "#e53e3e", green: "#25D366", yellow: "#f6ad55"
+};
+
+// \u2500\u2500 STORAGE HELPERS \u2500\u2500
+const saveData = async (key, val) => {
+  try { await window.storage.set(key, JSON.stringify(val)); } catch {}
+};
+const loadData = async (key, fallback) => {
+  try {
+    const r = await window.storage.get(key);
+    return r ? JSON.parse(r.value) : fallback;
+  } catch { return fallback; }
+};
+
+// \u2500\u2500 SAMPLE DATA \u2500\u2500
+const samplePatients = [
+  { id: 1, name: "Ahmed Khan", age: 34, gender: "Male", phone: "0301-1234567", address: "Lodhran", bloodGroup: "A+", lastVisit: "2024-12-10", condition: "Dental Implant", notes: "Follow-up required", createdAt: "2024-11-01" },
+  { id: 2, name: "Fatima Malik", age: 28, gender: "Female", phone: "0312-9876543", address: "Bahawalpur", bloodGroup: "B+", lastVisit: "2024-12-18", condition: "Root Canal", notes: "Completed treatment", createdAt: "2024-10-15" },
+];
+const sampleAppointments = [
+  { id: 1, patientId: 1, patientName: "Ahmed Khan", date: "2025-01-15", time: "10:00", service: "Dental Implant Follow-up", status: "Scheduled", notes: "" },
+  { id: 2, patientId: 2, patientName: "Fatima Malik", date: "2025-01-20", time: "14:00", service: "Root Canal", status: "Completed", notes: "Successful" },
+];
+const sampleMessages = [];
+
+// \u2500\u2500 MAIN APP \u2500\u2500
+export default function DentalApp() {
+  const [tab, setTab] = useState("dashboard");
+  const [patients, setPatients] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+
+  // Load from storage on mount
+  useEffect(() => {
+    (async () => {
+      const p = await loadData("ds_patients", samplePatients);
+      const a = await loadData("ds_appointments", sampleAppointments);
+      const m = await loadData("ds_messages", sampleMessages);
+      setPatients(p); setAppointments(a); setMessages(m);
+      setLoaded(true);
+    })();
+  }, []);
+
+  const savePatients = useCallback(async (data) => {
+    setPatients(data); await saveData("ds_patients", data);
+  }, []);
+  const saveAppointments = useCallback(async (data) => {
+    setAppointments(data); await saveData("ds_appointments", data);
+  }, []);
+  const saveMessages = useCallback(async (data) => {
+    setMessages(data); await saveData("ds_messages", data);
+  }, []);
+
+  if (!loaded) return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: C.navy, flexDirection: "column", gap: 16 }}>
+      <span style={{ fontSize: 48 }}>\ud83e\uddb7</span>
+      <p style={{ color: C.tealLight, fontFamily: "sans-serif", letterSpacing: 2 }}>Loading Clinic Data...</p>
+    </div>
+  );
+
+  const tabs = [
+    { id: "dashboard", label: "Dashboard", icon: "dashboard" },
+    { id: "patients", label: "Patients", icon: "user" },
+    { id: "appointments", label: "Appointments", icon: "calendar" },
+    { id: "messages", label: "Messages", icon: "message" },
+  ];
+
+  return (
+    <div style={{ display: "flex", height: "100vh", fontFamily: "'Segoe UI', sans-serif", background: C.offWhite, overflow: "hidden" }}>
+      {/* SIDEBAR */}
+      <div style={{ width: 220, background: C.navy, display: "flex", flexDirection: "column", flexShrink: 0 }}>
+        <div style={{ padding: "24px 20px 20px", borderBottom: `1px solid rgba(255,255,255,0.08)` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 38, height: 38, background: C.teal, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>\ud83e\uddb7</div>
+            <div>
+              <div style={{ color: C.white, fontWeight: 700, fontSize: 14, lineHeight: 1.2 }}>Dental Solutions</div>
+              <div style={{ color: C.teal, fontSize: 10, letterSpacing: 1 }}>Dr. Sohaib Arshad</div>
+            </div>
+          </div>
+        </div>
+        <nav style={{ flex: 1, padding: "12px 0" }}>
+          {tabs.map(t => (
+            <button key={t.id} onClick={() => setTab(t.id)} style={{
+              width: "100%", display: "flex", alignItems: "center", gap: 12,
+              padding: "12px 20px", background: tab === t.id ? "rgba(19,176,160,0.15)" : "transparent",
+              border: "none", borderLeft: tab === t.id ? `3px solid ${C.teal}` : "3px solid transparent",
+              color: tab === t.id ? C.tealLight : "rgba(255,255,255,0.6)",
+              fontSize: 13, fontWeight: tab === t.id ? 600 : 400, cursor: "pointer", textAlign: "left",
+              transition: "all 0.2s"
+            }}>
+              <Icon name={t.icon} size={16} /> {t.label}
+            </button>
+          ))}
+        </nav>
+        <div style={{ padding: "16px 20px", borderTop: `1px solid rgba(255,255,255,0.08)` }}>
+          <div style={{ color: "rgba(255,255,255,0.35)", fontSize: 11 }}>
+            {patients.length} Patients \u00b7 {appointments.filter(a => a.status === "Scheduled").length} Upcoming
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN */}
+      <div style={{ flex: 1, overflow: "auto" }}>
+        {tab === "dashboard" && <Dashboard patients={patients} appointments={appointments} messages={messages} setTab={setTab} />}
+        {tab === "patients" && <Patients patients={patients} savePatients={savePatients} />}
+        {tab === "appointments" && <Appointments appointments={appointments} patients={patients} saveAppointments={saveAppointments} />}
+        {tab === "messages" && <Messages messages={messages} patients={patients} saveMessages={saveMessages} />}
+      </div>
+    </div>
+  );
+}
+
+// \u2500\u2500 DASHBOARD \u2500\u2500
+function Dashboard({ patients, appointments, messages, setTab }) {
+  const today = new Date().toISOString().split("T")[0];
+  const todayAppts = appointments.filter(a => a.date === today);
+  const upcoming = appointments.filter(a => a.date >= today && a.status === "Scheduled");
+  const unread = messages.filter(m => !m.read).length;
+
+  const stats = [
+    { label: "Total Patients", value: patients.length, icon: "user", color: C.teal, action: "patients" },
+    { label: "Today's Appointments", value: todayAppts.length, icon: "calendar", color: "#6b8cff", action: "appointments" },
+    { label: "Upcoming", value: upcoming.length, icon: "alert", color: C.yellow, action: "appointments" },
+    { label: "Messages Sent", value: messages.length, icon: "message", color: C.green, action: "messages" },
+  ];
+
+  return (
+    <div style={{ padding: 28 }}>
+      <div style={{ marginBottom: 24 }}>
+        <h1 style={{ fontSize: 24, fontWeight: 700, color: C.navy }}>Good day, Dr. Sohaib \ud83d\udc4b</h1>
+        <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>{new Date().toLocaleDateString("en-PK", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
+      </div>
+
+      {/* Stats */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16, marginBottom: 28 }}>
+        {stats.map(s => (
+          <div key={s.label} onClick={() => setTab(s.action)} style={{
+            background: C.white, borderRadius: 14, padding: "20px 18px",
+            border: `1px solid ${C.border}`, cursor: "pointer",
+            transition: "all 0.2s", boxShadow: "0 2px 8px rgba(0,0,0,0.04)"
+          }}
+            onMouseEnter={e => e.currentTarget.style.transform = "translateY(-3px)"}
+            onMouseLeave={e => e.currentTarget.style.transform = "translateY(0)"}
+          >
+            <div style={{ fontSize: 28, marginBottom: 8 }}><Icon name={s.icon} size={28} /></div>
+            <div style={{ fontSize: 28, fontWeight: 700, color: s.color }}>{s.value}</div>
+            <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        {/* Today's appointments */}
+        <div style={{ background: C.white, borderRadius: 14, padding: 22, border: `1px solid ${C.border}` }}>
+          <h3 style={{ fontSize: 15, fontWeight: 700, color: C.navy, marginBottom: 16 }}>\ud83d\udcc5 Today's Appointments</h3>
+          {todayAppts.length === 0
+            ? <p style={{ color: C.muted, fontSize: 13 }}>No appointments today.</p>
+            : todayAppts.map(a => (
+              <div key={a.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.border}` }}>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{a.patientName}</div>
+                  <div style={{ fontSize: 12, color: C.muted }}>{a.service}</div>
+                </div>
+                <div style={{ fontSize: 13, color: C.teal, fontWeight: 600 }}>{a.time}</div>
+              </div>
+            ))
+          }
+        </div>
+
+        {/* Recent patients */}
+        <div style={{ background: C.white, borderRadius: 14, padding: 22, border: `1px solid ${C.border}` }}>
+          <h3 style={{ fontSize: 15, fontWeight: 700, color: C.navy, marginBottom: 16 }}>\ud83d\udc64 Recent Patients</h3>
+          {patients.slice(-5).reverse().map(p => (
+            <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.border}` }}>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                <div style={{ width: 32, height: 32, background: C.tealPale, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>
+                  {p.gender === "Female" ? "\ud83d\udc69" : "\ud83d\udc68"}
+                </div>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{p.name}</div>
+                  <div style={{ fontSize: 12, color: C.muted }}>{p.condition}</div>
+                </div>
+              </div>
+              <div style={{ fontSize: 11, color: C.muted }}>{p.lastVisit}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// \u2500\u2500 PATIENTS \u2500\u2500
+function Patients({ patients, savePatients }) {
+  const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [viewPatient, setViewPatient] = useState(null);
+  const [editPatient, setEditPatient] = useState(null);
+  const [filterGender, setFilterGender] = useState("All");
+
+  const blank = { name: "", age: "", gender: "Male", phone: "", address: "", bloodGroup: "", condition: "", notes: "", lastVisit: new Date().toISOString().split("T")[0] };
+  const [form, setForm] = useState(blank);
+
+  const filtered = patients.filter(p => {
+    const q = search.toLowerCase();
+    const matchSearch = p.name.toLowerCase().includes(q) || p.phone.includes(q) || (p.condition || "").toLowerCase().includes(q);
+    const matchGender = filterGender === "All" || p.gender === filterGender;
+    return matchSearch && matchGender;
+  });
+
+  const submit = async () => {
+    if (!form.name || !form.phone) return alert("Name and phone are required.");
+    if (editPatient) {
+      const updated = patients.map(p => p.id === editPatient.id ? { ...editPatient, ...form } : p);
+      await savePatients(updated);
+      setEditPatient(null);
+    } else {
+      const newP = { ...form, id: Date.now(), createdAt: new Date().toISOString().split("T")[0] };
+      await savePatients([...patients, newP]);
+    }
+    setForm(blank); setShowForm(false);
+  };
+
+  const deleteP = async (id) => {
+    if (!confirm("Delete this patient?")) return;
+    await savePatients(patients.filter(p => p.id !== id));
+  };
+
+  const startEdit = (p) => { setEditPatient(p); setForm({ name: p.name, age: p.age, gender: p.gender, phone: p.phone, address: p.address, bloodGroup: p.bloodGroup, condition: p.condition, notes: p.notes, lastVisit: p.lastVisit }); setShowForm(true); };
+
+  const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+  const services = ["Dental Implant", "Root Canal", "Teeth Whitening", "Orthodontics", "Oral Surgery", "Cosmetic Dentistry", "General Checkup", "Extraction", "Other"];
+
+  if (viewPatient) return <PatientDetail patient={viewPatient} onBack={() => setViewPatient(null)} onEdit={() => { startEdit(viewPatient); setViewPatient(null); }} />;
+
+  return (
+    <div style={{ padding: 28 }}>
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+        <div>
+          <h2 style={{ fontSize: 22, fontWeight: 700, color: C.navy }}>Patient Records</h2>
+          <p style={{ color: C.muted, fontSize: 13 }}>{patients.length} total patients</p>
+        </div>
+        <button onClick={() => { setShowForm(true); setEditPatient(null); setForm(blank); }} style={btnStyle(C.teal)}>
+          <Icon name="plus" size={14} /> Add Patient
+        </button>
+      </div>
+
+      {/* Search & Filter */}
+      <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
+        <div style={{ flex: 1, position: "relative" }}>
+          <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14 }}>\ud83d\udd0d</span>
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, phone, or condition..." style={{ ...inputStyle, paddingLeft: 36, width: "100%" }} />
+        </div>
+        {["All", "Male", "Female"].map(g => (
+          <button key={g} onClick={() => setFilterGender(g)} style={{
+            padding: "8px 16px", borderRadius: 8, border: `1.5px solid ${filterGender === g ? C.teal : C.border}`,
+            background: filterGender === g ? C.tealPale : C.white, color: filterGender === g ? C.teal : C.muted,
+            fontSize: 13, fontWeight: 600, cursor: "pointer"
+          }}>{g}</button>
+        ))}
+      </div>
+
+      {/* Table */}
+      <div style={{ background: C.white, borderRadius: 14, border: `1px solid ${C.border}`, overflow: "hidden" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: C.navy }}>
+              {["Patient", "Phone", "Age/Gender", "Condition", "Last Visit", "Actions"].map(h => (
+                <th key={h} style={{ padding: "12px 16px", textAlign: "left", fontSize: 11, fontWeight: 600, color: "rgba(255,255,255,0.7)", letterSpacing: 1, textTransform: "uppercase" }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0
+              ? <tr><td colSpan={6} style={{ padding: 30, textAlign: "center", color: C.muted }}>No patients found.</td></tr>
+              : filtered.map((p, i) => (
+                <tr key={p.id} style={{ background: i % 2 === 0 ? C.white : C.offWhite, borderBottom: `1px solid ${C.border}` }}>
+                  <td style={{ padding: "12px 16px" }}>
+                    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                      <div style={{ width: 34, height: 34, background: C.tealPale, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        {p.gender === "Female" ? "\ud83d\udc69" : "\ud83d\udc68"}
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{p.name}</div>
+                        <div style={{ fontSize: 11, color: C.muted }}>{p.bloodGroup}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td style={{ padding: "12px 16px", fontSize: 13, color: C.text }}>{p.phone}</td>
+                  <td style={{ padding: "12px 16px", fontSize: 13, color: C.text }}>{p.age} / {p.gender}</td>
+                  <td style={{ padding: "12px 16px" }}>
+                    <span style={{ background: C.tealPale, color: C.teal, fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>{p.condition}</span>
+                  </td>
+                  <td style={{ padding: "12px 16px", fontSize: 13, color: C.muted }}>{p.lastVisit}</td>
+                  <td style={{ padding: "12px 16px" }}>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <IconBtn onClick={() => setViewPatient(p)} icon="eye" color={C.teal} />
+                      <IconBtn onClick={() => startEdit(p)} icon="edit" color={C.navyMid} />
+                      <IconBtn onClick={() => deleteP(p.id)} icon="trash" color={C.red} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Modal */}
+      {showForm && (
+        <Modal title={editPatient ? "Edit Patient" : "Add New Patient"} onClose={() => { setShowForm(false); setEditPatient(null); }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            <Field label="Full Name *" value={form.name} onChange={v => setForm({ ...form, name: v })} />
+            <Field label="Phone *" value={form.phone} onChange={v => setForm({ ...form, phone: v })} />
+            <Field label="Age" type="number" value={form.age} onChange={v => setForm({ ...form, age: v })} />
+            <div>
+              <label style={labelStyle}>Gender</label>
+              <select value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })} style={inputStyle}>
+                <option>Male</option><option>Female</option><option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label style={labelStyle}>Blood Group</label>
+              <select value={form.bloodGroup} onChange={e => setForm({ ...form, bloodGroup: e.target.value })} style={inputStyle}>
+                <option value="">Select</option>
+                {bloodGroups.map(b => <option key={b}>{b}</option>)}
+              </select>
+            </div>
+            <Field label="Address" value={form.address} onChange={v => setForm({ ...form, address: v })} />
+            <div>
+              <label style={labelStyle}>Condition / Service</label>
+              <select value={form.condition} onChange={e => setForm({ ...form, condition: e.target.value })} style={inputStyle}>
+                <option value="">Select</option>
+                {services.map(s => <option key={s}>{s}</option>)}
+              </select>
+            </div>
+            <Field label="Last Visit" type="date" value={form.lastVisit} onChange={v => setForm({ ...form, lastVisit: v })} />
+            <div style={{ gridColumn: "1/-1" }}>
+              <label style={labelStyle}>Notes</label>
+              <textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={3} style={{ ...inputStyle, width: "100%", resize: "none" }} />
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
+            <button onClick={() => { setShowForm(false); setEditPatient(null); }} style={btnStyle("#e2e8f0", C.text)}>Cancel</button>
+            <button onClick={submit} style={btnStyle(C.teal)}>
+              <Icon name="save" size={14} /> {editPatient ? "Save Changes" : "Add Patient"}
+            </button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// \u2500\u2500 PATIENT DETAIL \u2500\u2500
+function PatientDetail({ patient: p, onBack, onEdit }) {
+  return (
+    <div style={{ padding: 28 }}>
+      <button onClick={onBack} style={{ background: "none", border: "none", color: C.teal, fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: 20, display: "flex", alignItems: "center", gap: 6 }}>
+        \u2190 Back to Patients
+      </button>
+      <div style={{ background: C.white, borderRadius: 16, border: `1px solid ${C.border}`, overflow: "hidden" }}>
+        <div style={{ background: C.navy, padding: "28px 32px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+            <div style={{ width: 60, height: 60, background: C.teal, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>
+              {p.gender === "Female" ? "\ud83d\udc69" : "\ud83d\udc68"}
+            </div>
+            <div>
+              <h2 style={{ color: C.white, fontSize: 22, fontWeight: 700 }}>{p.name}</h2>
+              <p style={{ color: C.teal, fontSize: 13 }}>{p.condition} \u00b7 {p.bloodGroup}</p>
+            </div>
+          </div>
+          <button onClick={onEdit} style={btnStyle(C.teal)}><Icon name="edit" size={14} /> Edit</button>
+        </div>
+        <div style={{ padding: 28, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 20 }}>
+          {[
+            { label: "Phone", value: p.phone },
+            { label: "Age", value: p.age },
+            { label: "Gender", value: p.gender },
+            { label: "Blood Group", value: p.bloodGroup },
+            { label: "Address", value: p.address },
+            { label: "Last Visit", value: p.lastVisit },
+            { label: "Condition", value: p.condition },
+            { label: "Patient Since", value: p.createdAt },
+          ].map(f => (
+            <div key={f.label} style={{ background: C.offWhite, borderRadius: 10, padding: "14px 16px" }}>
+              <div style={{ fontSize: 11, color: C.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>{f.label}</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{f.value || "\u2014"}</div>
+            </div>
+          ))}
+          <div style={{ gridColumn: "1/-1", background: C.offWhite, borderRadius: 10, padding: "14px 16px" }}>
+            <div style={{ fontSize: 11, color: C.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Notes</div>
+            <div style={{ fontSize: 14, color: C.text }}>{p.notes || "No notes added."}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// \u2500\u2500 APPOINTMENTS \u2500\u2500
+function Appointments({ appointments, patients, saveAppointments }) {
+  const [showForm, setShowForm] = useState(false);
+  const [filter, setFilter] = useState("All");
+  const blank = { patientId: "", patientName: "", date: "", time: "", service: "", status: "Scheduled", notes: "" };
+  const [form, setForm] = useState(blank);
+
+  const services = ["Dental Implant", "Root Canal", "Teeth Whitening", "Orthodontics", "Oral Surgery", "Cosmetic Dentistry", "General Checkup", "Extraction", "Other"];
+  const statuses = ["Scheduled", "Completed", "Cancelled", "No Show"];
+  const statusColors = { Scheduled: "#6b8cff", Completed: C.teal, Cancelled: C.red, "No Show": C.yellow };
+
+  const filtered = filter === "All" ? appointments : appointments.filter(a => a.status === filter);
+  const sorted = [...filtered].sort((a, b) => a.date > b.date ? -1 : 1);
+
+  const submit = async () => {
+    if (!form.patientName || !form.date || !form.time) return alert("Patient, date and time required.");
+    const newA = { ...form, id: Date.now() };
+    await saveAppointments([...appointments, newA]);
+    setForm(blank); setShowForm(false);
+  };
+
+  const updateStatus = async (id, status) => {
+    await saveAppointments(appointments.map(a => a.id === id ? { ...a, status } : a));
+  };
+
+  const deleteA = async (id) => {
+    if (!confirm("Delete appointment?")) return;
+    await saveAppointments(appointments.filter(
